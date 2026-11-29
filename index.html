@@ -700,7 +700,7 @@
           <input type="checkbox" id="selfPickupCheck" style="width:18px; height:18px;" onclick="event.stopPropagation(); toggleSelfPickup()">
         </div>
         <div class="field" id="fieldMyPhone" style="display:none;"><span>Ваш номер телефона</span><b id="myPhoneValue"></b></div>
-        <div class="field" id="fieldRecipientPhone"><span class="req">Номер телефона получателя заказа</span><input type="tel" id="inputRecipientPhone" placeholder="+7 ..." oninput="clearInvalid('fieldRecipientPhone')"></div>
+        <div class="field" id="fieldRecipientPhone"><span class="req">Номер телефона получателя заказа</span><input type="tel" id="inputRecipientPhone" placeholder="+7 ..." oninput="formatPhoneInput(this); clearInvalid('fieldRecipientPhone')"></div>
         <label class="field" id="fieldCheckoutConsent" style="display:none; align-items:flex-start; gap:10px; font-size:12.5px; line-height:1.4; cursor:pointer;">
           <input type="checkbox" id="checkoutConsentCheck" style="width:18px; height:18px; flex-shrink:0; margin-top:1px;" onchange="clearInvalid('fieldCheckoutConsent')">
           <span>Я даю <a href="#" onclick="openLegal(LEGAL_CONSENT_URL); return false;" style="color:var(--red-600);">согласие на обработку персональных данных</a> (адрес и телефон нужны для доставки) и ознакомлен(а) с <a href="#" onclick="openLegal(LEGAL_POLICY_URL); return false;" style="color:var(--red-600);">Политикой конфиденциальности</a></span>
@@ -730,7 +730,7 @@
       <div id="guestBonusHint" onclick="closeCart(); showTab('profile')" style="display:none; margin:-2px 0 12px; padding:9px 12px; border-radius:10px; background:#fff4e0; color:#8a5a00; font-size:12.5px; font-weight:700; line-height:1.35; cursor:pointer;">Войдите в Профиль, чтобы получить бонусы за этот заказ</div>
 
       <div class="section-label">Итого</div>
-      <div class="row-line"><span>Блюда</span><b id="sumItems">990 ₽</b></div>
+      <div class="row-line"><span>Стоимость заказа</span><b id="sumItems">990 ₽</b></div>
       <div class="row-line" id="deliveryRow" style="display:none;"><span>Доставка</span><b id="deliveryFeeValue">200 ₽</b></div>
       <div class="dish-desc" id="deliveryNote" style="display:none; margin:-4px 0 6px;"></div>
       <div class="row-line" id="promoRow" style="display:none;"><span style="color:var(--gray-500);">Промокод</span><b style="color:#2a9d4a;" id="promoRowValue">−0 ₽</b></div>
