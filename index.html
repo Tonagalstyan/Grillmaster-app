@@ -535,7 +535,7 @@
     <div class="sheet-handle"></div>
     <div class="sheet-body">
       <div class="section-label" style="font-size:18px; margin-top:4px;">Вход по номеру телефона</div>
-      <div class="dish-desc" style="display:block; margin-bottom:14px;">Отправим код подтверждения по SMS</div>
+      <div class="dish-desc" id="authPhoneSubtitle" style="display:block; margin-bottom:14px;">Подтвердим номер звонком: вы позвоните на наш номер — это бесплатно, звонок сразу сбросится</div>
       <div class="field" id="fieldAuthPhone"><span class="req">Номер телефона</span><input type="tel" id="authPhoneInput" placeholder="+7 ..." oninput="formatPhoneInput(this); clearInvalid('fieldAuthPhone')"></div>
       <div id="authConsentBlock" style="margin:2px 0 14px;">
         <label style="display:flex; gap:10px; align-items:flex-start; font-size:12.5px; line-height:1.4; color:var(--ink-700); margin-bottom:10px; cursor:pointer;">
@@ -547,7 +547,7 @@
           <span>Хочу получать акции и новости (необязательно). <a href="#" onclick="openLegal(LEGAL_ADS_CONSENT_URL); return false;" style="color:var(--red-600);">Согласие на рекламную рассылку</a></span>
         </label>
       </div>
-      <button class="primary-btn" onclick="requestSmsCode()"><span>Получить код</span><span>→</span></button>
+      <button class="primary-btn" onclick="requestSmsCode()"><span id="authPhoneSubmitLabel">Продолжить</span><span>→</span></button>
     </div>
   </div>
 
@@ -574,6 +574,27 @@
       <button class="primary-btn" id="authCodeSubmit" onclick="confirmSmsCode()"><span>Подтвердить</span><span>→</span></button>
       <button class="ghost-btn" id="authResendBtn" style="margin-top:10px;" onclick="resendSmsCode()">Отправить код ещё раз</button>
       <button class="ghost-btn" style="margin-top:10px;" onclick="closeAuthCode(); openAuthPhone(isPhoneEditFlow);">Изменить номер</button>
+    </div>
+  </div>
+
+  <!-- AUTH: CALL SHEET (вход по звонку) -->
+  <div class="sheet-backdrop" id="authCallBackdrop" onclick="closeAuthCall()"></div>
+  <div class="sheet" id="authCallSheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-body">
+      <div class="section-label" style="font-size:18px; margin-top:4px;">Подтвердите номер звонком</div>
+      <div class="dish-desc" id="authCallSubtitle" style="display:block; margin-bottom:12px;"></div>
+      <button class="primary-btn" id="authCallDialBtn" onclick="dialCallNumber(1)"><span id="authCallDialLabel">Позвонить</span><span>📞</span></button>
+      <div class="dish-desc" id="authCallBackup" style="display:none; margin:12px 0 0;">
+        Не получается дозвониться (например, из-за границы)? Запасной номер:
+        <a href="#" id="authCallBackupLink" onclick="dialCallNumber(2); return false;" style="color:var(--red-600); font-weight:800;"></a>
+      </div>
+      <div class="dish-desc" id="authCallStatus" style="display:block; margin:14px 0 2px; font-weight:800; color:var(--ink-900);">Ждём ваш звонок…</div>
+      <div class="dish-desc" id="authCallTimer" style="display:block; margin:0 0 10px;"></div>
+      <div class="dish-desc" style="display:block; margin:0 0 12px; font-size:12px;">Звоните именно с указанного номера. Если в телефоне две SIM-карты — выберите ту, номер которой вы ввели. Звонок бесплатный, разговаривать не нужно.</div>
+      <button class="ghost-btn" id="authCallCheckBtn" onclick="checkCallStatus(true)">Я позвонил(а) — проверить</button>
+      <button class="primary-btn" id="authCallRetryBtn" style="display:none;" onclick="retryCallLogin()"><span>Получить номер заново</span><span>↻</span></button>
+      <button class="ghost-btn" style="margin-top:10px;" onclick="closeAuthCall(); openAuthPhone(isPhoneEditFlow);">Изменить номер</button>
     </div>
   </div>
 
@@ -764,6 +785,7 @@ let promoCodesEnabled = false;
 let cashPaymentEnabled = true;
 let cashDeliveryEnabled = true;
 let cashPickupEnabled = true;
+let loginMethod = 'call'; // как клиент входит в профиль: 'call' (звонок) или 'sms' (код из SMS) — выбирает администратор
 
 async function loadCashbackPercent(){
   try{
@@ -776,6 +798,7 @@ async function loadCashbackPercent(){
     cashPaymentEnabled = data.cashPaymentEnabled !== false;
     cashDeliveryEnabled = data.cashDeliveryEnabled !== false;
     cashPickupEnabled = data.cashPickupEnabled !== false;
+    loginMethod = data.loginMethod === 'sms' ? 'sms' : 'call';
   } catch(err){
     console.warn('Не удалось загрузить настройки бонусов, используем запасные значения:', err);
   }
@@ -783,6 +806,7 @@ async function loadCashbackPercent(){
   if(label) label.textContent = cashbackPercent + '% кэшбэк бонусами';
 
   applyCashPaymentAvailability();
+  if(typeof applyAuthMethodUi === 'function') applyAuthMethodUi();
 
   const promoSection = document.getElementById('promoSection');
   if(promoSection){
@@ -899,7 +923,7 @@ function sessionExpired(){
   bonusBalance = 0;
   clearSessionPhone();
   renderProfileScreen();
-  toast('Сессия закончилась — войдите по SMS-коду снова');
+  toast('Сессия закончилась — войдите в профиль снова');
 }
 
 // При запуске приложения пытаемся автоматически восстановить вход по сохранённому
@@ -1623,6 +1647,7 @@ function openAuthPhone(editMode){
     consentBlock.style.display = editMode ? 'none' : 'block'; // при смене номера согласие уже дано
     consentBlock.classList.remove('invalid');
   }
+  applyAuthMethodUi();
   document.getElementById('authPhoneBackdrop').classList.add('show');
   document.getElementById('authPhoneSheet').classList.add('show');
 }
@@ -1905,6 +1930,7 @@ async function sendSmsCodeRequest(phone){
     });
     const data = await res.json().catch(() => ({}));
     if(!res.ok){
+      if(res.status === 409 && data.code === 'use_call'){ loginMethod = 'call'; applyAuthMethodUi(); closeAuthCode(); }
       toast(data.error || 'Не удалось отправить код. Попробуйте позже.');
       if(res.status === 429 && data.retryAfter) startResendCooldown(data.retryAfter);
       return false;
@@ -1929,6 +1955,7 @@ async function requestSmsCode(){
     }
     authConsent = { consent:true, adsConsent: document.getElementById('authAdsCheck').checked };
   }
+  if(loginMethod !== 'sms'){ await startCallLogin(phone); return; }
   const ok = await sendSmsCodeRequest(phone);
   if(!ok) return;
   pendingPhone = phone;
@@ -1946,6 +1973,123 @@ function closeAuthCode(){
   document.getElementById('authCodeBackdrop').classList.remove('show');
   document.getElementById('authCodeSheet').classList.remove('show');
 }
+
+// ---------- Вход по звонку ----------
+// Клиент сам звонит на номер, который выдал сервер (SMS.ru); звонок бесплатный и сразу
+// сбрасывается. Приложение опрашивает сервер, пока номер не подтвердится (5 минут на звонок).
+let callTicket = null, callInfo = null, callPollTimer = null, callTickTimer = null, callDeadline = 0, callChecking = false, callStarting = false;
+
+function applyAuthMethodUi(){
+  const call = loginMethod !== 'sms';
+  const sub = document.getElementById('authPhoneSubtitle');
+  const lbl = document.getElementById('authPhoneSubmitLabel');
+  if(sub) sub.textContent = call ? 'Подтвердим номер звонком: вы позвоните на наш номер — это бесплатно, звонок сразу сбросится' : 'Отправим код подтверждения по SMS';
+  if(lbl) lbl.textContent = call ? 'Продолжить' : 'Получить код';
+}
+
+function telHref(digits){ return 'tel:' + (/^7\d{10}$/.test(digits) ? '+' + digits : digits); }
+function dialCallNumber(which){
+  if(!callInfo) return;
+  const d = which === 2 ? callInfo.callPhone2 : callInfo.callPhone;
+  if(d) window.location.href = telHref(d);
+}
+
+async function startCallLogin(phone){
+  if(callStarting) return false;
+  callStarting = true;
+  try{
+    const payload = isPhoneEditFlow ? { phone, change:true } : Object.assign({ phone }, authConsent || {});
+    const res = await authFetch('/api/auth/call/start', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(payload) });
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok){
+      if(res.status === 409 && data.code === 'use_sms'){ loginMethod = 'sms'; applyAuthMethodUi(); }
+      toast(data.error || 'Не удалось запустить вход по звонку. Попробуйте позже.');
+      return false;
+    }
+    stopCallWatch();
+    pendingPhone = phone;
+    callTicket = data.ticket;
+    callInfo = data;
+    callDeadline = Date.now() + (data.expiresIn || 300) * 1000;
+    renderCallSheet();
+    closeAuthPhone();
+    document.getElementById('authCallBackdrop').classList.add('show');
+    document.getElementById('authCallSheet').classList.add('show');
+    callTickTimer = setInterval(updateCallTimer, 1000);
+    callPollTimer = setInterval(() => checkCallStatus(false), 3000);
+    return true;
+  } catch(err){
+    toast('Нет связи с сервером. Проверьте интернет.');
+    return false;
+  } finally { callStarting = false; }
+}
+
+function renderCallSheet(){
+  document.getElementById('authCallSubtitle').textContent = 'Позвоните с номера ' + pendingPhone + ' на номер ниже. Звонок бесплатный и сразу сбросится.';
+  document.getElementById('authCallDialLabel').textContent = 'Позвонить на ' + (callInfo.callPhonePretty || callInfo.callPhone);
+  const backup = document.getElementById('authCallBackup');
+  if(callInfo.callPhone2){
+    document.getElementById('authCallBackupLink').textContent = callInfo.callPhone2Pretty || callInfo.callPhone2;
+    backup.style.display = 'block';
+  } else backup.style.display = 'none';
+  document.getElementById('authCallStatus').textContent = 'Ждём ваш звонок…';
+  document.getElementById('authCallDialBtn').style.display = 'flex';
+  document.getElementById('authCallCheckBtn').style.display = 'block';
+  document.getElementById('authCallRetryBtn').style.display = 'none';
+  updateCallTimer();
+}
+
+function updateCallTimer(){
+  const left = Math.max(0, Math.round((callDeadline - Date.now()) / 1000));
+  const el = document.getElementById('authCallTimer');
+  if(el) el.textContent = left > 0 ? ('Осталось ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0')) : '';
+  if(left <= 0 && callTicket) callExpired();
+}
+
+function callExpired(){
+  stopCallWatch();
+  callTicket = null;
+  document.getElementById('authCallStatus').textContent = 'Время на звонок вышло.';
+  document.getElementById('authCallTimer').textContent = '';
+  document.getElementById('authCallDialBtn').style.display = 'none';
+  document.getElementById('authCallCheckBtn').style.display = 'none';
+  document.getElementById('authCallRetryBtn').style.display = 'flex';
+}
+
+function stopCallWatch(){
+  clearInterval(callPollTimer); clearInterval(callTickTimer);
+  callPollTimer = null; callTickTimer = null;
+}
+
+function closeAuthCall(){
+  stopCallWatch();
+  callTicket = null;
+  document.getElementById('authCallBackdrop').classList.remove('show');
+  document.getElementById('authCallSheet').classList.remove('show');
+}
+
+async function retryCallLogin(){ await startCallLogin(pendingPhone); }
+
+async function checkCallStatus(manual){
+  if(!callTicket || callChecking) return;
+  callChecking = true;
+  try{
+    const res = await authFetch('/api/auth/call/status', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ ticket: callTicket }) });
+    const data = await res.json().catch(() => ({}));
+    if(res.status === 410){ callExpired(); return; }
+    if(res.ok && data.state === 'confirmed'){
+      closeAuthCall();
+      await finishLogin(data);
+      return;
+    }
+    if(res.status === 409 || res.status === 403){ closeAuthCall(); toast(data.error || 'Не удалось подтвердить номер'); return; }
+    if(manual) toast(res.ok ? 'Звонок пока не получен. Позвоните на номер выше.' : (data.error || 'Не удалось проверить звонок'));
+  } catch(err){
+    if(manual) toast('Нет связи с сервером. Проверьте интернет.');
+  } finally { callChecking = false; }
+}
+// Вернулись в приложение после звонка — сразу проверяем, не нужно ждать очередного опроса.
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && callTicket) checkCallStatus(false); });
 
 async function confirmSmsCode(){
   const code = document.getElementById('authCodeInput').value.trim();
@@ -1972,6 +2116,11 @@ async function confirmSmsCode(){
   }
   closeAuthCode();
   clearInterval(smsResendTimer);
+  await finishLogin(data);
+}
+
+// Общая часть после подтверждения номера (SMS-кодом или звонком): сохраняем токен и открываем профиль.
+async function finishLogin(data){
   setAuthToken(data.token);
   pendingPhone = data.phone; // сервер приводит номер к единому виду
   saveSessionPhone(pendingPhone);
