@@ -585,10 +585,6 @@
       <div class="section-label" style="font-size:18px; margin-top:4px;">Подтвердите номер звонком</div>
       <div class="dish-desc" id="authCallSubtitle" style="display:block; margin-bottom:12px;"></div>
       <button class="primary-btn" id="authCallDialBtn" onclick="dialCallNumber(1)"><span id="authCallDialLabel">Позвонить</span><span>📞</span></button>
-      <div class="dish-desc" id="authCallBackup" style="display:none; margin:12px 0 0;">
-        Не получается дозвониться (например, из-за границы)? Запасной номер:
-        <a href="#" id="authCallBackupLink" onclick="dialCallNumber(2); return false;" style="color:var(--red-600); font-weight:800;"></a>
-      </div>
       <div class="dish-desc" id="authCallStatus" style="display:block; margin:14px 0 2px; font-weight:800; color:var(--ink-900);">Ждём ваш звонок…</div>
       <div class="dish-desc" id="authCallTimer" style="display:block; margin:0 0 10px;"></div>
       <div class="dish-desc" style="display:block; margin:0 0 12px; font-size:12px;">Звоните именно с указанного номера. Если в телефоне две SIM-карты — выберите ту, номер которой вы ввели. Звонок бесплатный, разговаривать не нужно.</div>
@@ -2027,11 +2023,6 @@ async function startCallLogin(phone){
 function renderCallSheet(){
   document.getElementById('authCallSubtitle').textContent = 'Позвоните с номера ' + pendingPhone + ' на номер ниже. Звонок бесплатный и сразу сбросится.';
   document.getElementById('authCallDialLabel').textContent = 'Позвонить на ' + (callInfo.callPhonePretty || callInfo.callPhone);
-  const backup = document.getElementById('authCallBackup');
-  if(callInfo.callPhone2){
-    document.getElementById('authCallBackupLink').textContent = callInfo.callPhone2Pretty || callInfo.callPhone2;
-    backup.style.display = 'block';
-  } else backup.style.display = 'none';
   document.getElementById('authCallStatus').textContent = 'Ждём ваш звонок…';
   document.getElementById('authCallDialBtn').style.display = 'flex';
   document.getElementById('authCallCheckBtn').style.display = 'block';
