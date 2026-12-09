@@ -190,6 +190,10 @@
   .field textarea{ width:100%; border:none; outline:none; background:transparent; font-family:inherit; font-size:13.5px; color:var(--ink-900); padding:0; resize:none; display:block; overflow:hidden; line-height:1.35;}
   .field textarea::placeholder{ color:var(--gray-500);}
   .field.invalid{ border-color:var(--red-600);}
+  .field select{ width:100%; border:none; outline:none; background:transparent; font-family:inherit; font-size:13.5px; color:var(--ink-900); padding:0; }
+  .exp-chips{ display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
+  .exp-chip{ padding:8px 12px; border-radius:20px; border:1.5px solid var(--gray-200); background:var(--white); font-size:13px; font-weight:700; color:var(--ink-700); cursor:pointer; }
+  .exp-chip.active{ background:var(--red-600); border-color:var(--red-600); color:var(--white); }
   #authConsentBlock.invalid{ outline:1.5px solid var(--red-600); border-radius:10px; padding:6px;}
 
   /* Выпадающий список подсказок адреса (DaData, только по Волгограду) */
@@ -326,8 +330,10 @@
         </div>
       </div>
       <div class="section-label" style="margin-bottom:4px;">Как копить</div>
-      <div class="list-item"><div class="txt"><b id="cashbackPercentText">10% кэшбэк бонусами</b><small>начисляется на сумму блюд после получения каждого заказа</small></div></div>
-      <div class="list-item"><div class="txt"><b>100% кэшбек с заказа, совершённого в День Рождение</b></div></div>
+      <div id="bonusProgramsList">
+        <div class="list-item"><div class="txt"><b>10% кэшбэк бонусами</b><small>начисляется на сумму блюд после получения каждого заказа</small></div></div>
+        <div class="list-item"><div class="txt"><b>100% кэшбэк с заказа, совершённого в День Рождения</b></div></div>
+      </div>
     </div>
     <div class="tabbar">
       <div class="tab" data-tab="menu" onclick="showTab('menu')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 2v6M15.5 2v6M8.5 8a3 3 0 0 0 7 0"/><path d="M12 8v14"/></svg><span>Меню</span></div>
@@ -492,7 +498,7 @@
       <a onclick="toast('Раздел «Акции»')">Акции</a>
       <a onclick="closeDrawer(); showScreen('delivery-info');">Доставка и оплата</a>
       <a onclick="closeDrawer(); showScreen('contacts-info');">Контакты</a>
-      <a onclick="toast('Раздел «Работа»')">Работа</a>
+      <a onclick="closeDrawer(); openJobForm();">Работа</a>
     </div>
     <a class="drawer-cta" href="tel:+79173381981">СДЕЛАТЬ ПРЕДЗАКАЗ<br>981-981</a>
     <div class="drawer-hours">Работаем ежедневно с 08:00 до 00:00</div>
@@ -691,12 +697,50 @@
     </div>
   </div>
 
+  <!-- JOB FORM SHEET (Работа) -->
+  <div class="sheet-backdrop" id="jobBackdrop" onclick="closeJobForm()"></div>
+  <div class="sheet" id="jobSheet" style="max-height:92%;">
+    <div class="sheet-handle"></div>
+    <div class="sheet-body">
+      <div class="section-label" style="font-size:18px; margin-top:4px;">Работа в «Гриль Мастер»</div>
+      <div class="dish-desc" style="display:block; margin-bottom:12px;">Хотите работать с нами? Заполните короткую анкету — мы свяжемся с вами.</div>
+      <div class="field" id="fieldJobLast"><span>Фамилия (необязательно)</span><input type="text" id="jobLastName" maxlength="60" autocomplete="family-name"></div>
+      <div class="field" id="fieldJobFirst"><span class="req">Имя</span><input type="text" id="jobFirstName" maxlength="60" autocomplete="given-name" oninput="clearInvalid('fieldJobFirst')"></div>
+      <div class="field" id="fieldJobMiddle"><span>Отчество (необязательно)</span><input type="text" id="jobMiddleName" maxlength="60" autocomplete="additional-name"></div>
+      <div class="field" id="fieldJobVacancy"><span class="req">Желаемая вакансия</span>
+        <select id="jobVacancy" onchange="clearInvalid('fieldJobVacancy')">
+          <option value="">Выберите вакансию</option>
+          <option value="Повар">Повар</option>
+          <option value="Кассир">Кассир</option>
+          <option value="Посудомойщица/уборщица">Посудомойщица/уборщица</option>
+        </select>
+      </div>
+      <div class="field" id="fieldJobPhone"><span class="req">Номер телефона</span><input type="tel" id="jobPhone" placeholder="+7 ..." oninput="formatPhoneInput(this); clearInvalid('fieldJobPhone')"></div>
+      <div class="field" id="fieldJobExp"><span class="req">Стаж работы</span>
+        <div class="exp-chips" id="jobExpChips">
+          <div class="exp-chip" data-v="Менее 1 года" onclick="pickJobExp(this)">Менее 1 года</div>
+          <div class="exp-chip" data-v="1–3 года" onclick="pickJobExp(this)">1–3 года</div>
+          <div class="exp-chip" data-v="3–5 лет" onclick="pickJobExp(this)">3–5 лет</div>
+          <div class="exp-chip" data-v="Более 5 лет" onclick="pickJobExp(this)">Более 5 лет</div>
+        </div>
+      </div>
+      <label class="field" id="fieldJobConsent" style="display:flex; align-items:flex-start; gap:10px; font-size:12.5px; line-height:1.4; cursor:pointer;">
+        <input type="checkbox" id="jobConsentCheck" style="width:18px; height:18px; flex-shrink:0; margin-top:1px;" onchange="clearInvalid('fieldJobConsent')">
+        <span style="color:var(--ink-900); font-size:12.5px; margin:0;">Я даю <a href="#" onclick="openLegal(LEGAL_CONSENT_URL); return false;" style="color:var(--red-600);">согласие на обработку персональных данных</a> (имя и телефон нужны, чтобы связаться со мной по вакансии).</span>
+      </label>
+      <button class="primary-btn" id="jobSubmitBtn" onclick="submitJobForm()">Отправить анкету</button>
+    </div>
+  </div>
+
   <!-- CART SHEET -->
   <div class="sheet-backdrop" id="cartBackdrop" onclick="closeCart()"></div>
   <div class="sheet" id="cartSheet" style="max-height:92%;">
     <div class="sheet-handle"></div>
     <div class="sheet-body">
-      <div class="section-label" style="font-size:18px; margin-top:4px;">Ваш заказ</div>
+      <div style="position:relative; display:flex; align-items:center; justify-content:center; margin:4px 0 12px; min-height:34px;">
+        <button type="button" aria-label="Назад к меню" onclick="closeCart()" style="position:absolute; left:0; top:50%; transform:translateY(-50%); width:34px; height:34px; border-radius:50%; border:none; background:var(--gray-200); color:var(--ink-900); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0;"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="section-label" style="font-size:18px; margin:0; text-align:center;">Ваш заказ</div>
+      </div>
       <div id="cartItemsList"></div>
 
       <div class="field"><span>Комментарий к заказу (необязательно)</span><textarea id="orderCommentInput" rows="1" placeholder="Например, без лука, позвонить за 10 минут" oninput="autoGrowTextarea(this)"></textarea></div>
@@ -791,6 +835,7 @@ async function loadCashbackPercent(){
     if(typeof data.cashbackPercent === 'number'){
       cashbackPercent = data.cashbackPercent;
     }
+    if(Array.isArray(data.programs)) bonusPrograms = data.programs;
     promoCodesEnabled = !!data.promoCodesEnabled;
     cashPaymentEnabled = data.cashPaymentEnabled !== false;
     cashDeliveryEnabled = data.cashDeliveryEnabled !== false;
@@ -799,8 +844,7 @@ async function loadCashbackPercent(){
   } catch(err){
     console.warn('Не удалось загрузить настройки бонусов, используем запасные значения:', err);
   }
-  const label = document.getElementById('cashbackPercentText');
-  if(label) label.textContent = cashbackPercent + '% кэшбэк бонусами';
+  renderBonusPrograms();
 
   applyCashPaymentAvailability();
   if(typeof applyAuthMethodUi === 'function') applyAuthMethodUi();
@@ -866,6 +910,38 @@ let savedAddresses = []; // клиенту разрешён только оди�
 let editingSavedAddress = false;
 let bonusBalance = 0;
 let cashbackPercent = 10; // запасное значение на случай, если сервер недоступен
+let bonusPrograms = null; // программы накопления бонусов с сервера (null — ещё не загружены)
+
+// Сегодняшняя дата по Москве «ДД.ММ» — совпадает с серверным расчётом
+function moscowDayMonth(){
+  const d = new Date(Date.now() + 3*3600*1000);
+  return String(d.getUTCDate()).padStart(2,'0') + '.' + String(d.getUTCMonth()+1).padStart(2,'0');
+}
+// Лучший подходящий процент: «на любой заказ» или «в день рождения» (если сегодня ДР клиента)
+function currentCashbackPercent(){
+  if(!Array.isArray(bonusPrograms)) return cashbackPercent;
+  const isBday = !!(userProfile.registered && userProfile.birthday) && String(userProfile.birthday).slice(0,5) === moscowDayMonth();
+  let best = 0;
+  bonusPrograms.forEach(p => {
+    if(p.active === false) return;
+    if(p.condition === 'birthday' && !isBday) return;
+    if(p.percent > best) best = p.percent;
+  });
+  return best;
+}
+function renderBonusPrograms(){
+  const box = document.getElementById('bonusProgramsList');
+  if(!box || !Array.isArray(bonusPrograms)) return;
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmt = n => String(n).replace('.', ',');
+  const active = bonusPrograms.filter(p => p.active !== false);
+  box.innerHTML = active.length ? active.map(p => {
+    const t = String(p.title); const tl = t.charAt(0).toLowerCase() + t.slice(1);
+    const head = fmt(p.percent) + '% ' + esc(/^[А-ЯЁ][а-яё]/.test(t) ? tl : t);
+    const sub = p.note ? '<small>' + esc(p.note) + '</small>' : (p.condition === 'birthday' ? '<small>действует на заказ в день вашего рождения</small>' : '');
+    return '<div class="list-item"><div class="txt"><b>' + head + '</b>' + sub + '</div></div>';
+  }).join('') : '<div class="list-item"><div class="txt"><small>Сейчас бонусные программы не действуют</small></div></div>';
+}
 
 // Сохранённый вход между визитами: после успешного входа по SMS номер
 // телефона запоминается в localStorage этого устройства. При следующем
@@ -1471,7 +1547,7 @@ function renderCartItems(){
   // Бонусами не облагается стоимость доставки — только сами блюда
   // (за вычетом скидки по промокоду и использованных бонусов).
   const bonusBase = Math.max(total - deliveryFee, 0);
-  const bonusEarn = Math.round(bonusBase * (cashbackPercent / 100));
+  const bonusEarn = Math.round(bonusBase * (currentCashbackPercent() / 100));
   document.getElementById('bonusEarnPreview').textContent = 'Начислим ' + bonusEarn + ' ₽ бонусами после получения заказа';
   document.getElementById('sumItems').textContent = itemsTotal + ' ₽';
   document.getElementById('sumTotal').textContent = total + ' ₽';
@@ -2336,6 +2412,52 @@ function openCart(){
   document.getElementById('cartBackdrop').classList.add('show');
   document.getElementById('cartSheet').classList.add('show');
 }
+// ---------- Анкета соискателя (раздел «Работа») ----------
+let jobExp = '';
+function openJobForm(){
+  document.getElementById('jobBackdrop').classList.add('show');
+  document.getElementById('jobSheet').classList.add('show');
+  const ph = document.getElementById('jobPhone');
+  if(!ph.value && userProfile.registered && userProfile.phone){ ph.value = userProfile.phone; formatPhoneInput(ph); }
+}
+function closeJobForm(){
+  document.getElementById('jobBackdrop').classList.remove('show');
+  document.getElementById('jobSheet').classList.remove('show');
+}
+function pickJobExp(el){
+  jobExp = el.dataset.v;
+  document.querySelectorAll('#jobExpChips .exp-chip').forEach(c => c.classList.toggle('active', c === el));
+  clearInvalid('fieldJobExp');
+}
+async function submitJobForm(){
+  const v = id => document.getElementById(id).value.trim();
+  let ok = true;
+  if(!v('jobFirstName')){ document.getElementById('fieldJobFirst').classList.add('invalid'); ok = false; }
+  if(!v('jobVacancy')){ document.getElementById('fieldJobVacancy').classList.add('invalid'); ok = false; }
+  if(v('jobPhone').replace(/\D/g,'').length < 10){ document.getElementById('fieldJobPhone').classList.add('invalid'); ok = false; }
+  if(!jobExp){ document.getElementById('fieldJobExp').classList.add('invalid'); ok = false; }
+  if(!document.getElementById('jobConsentCheck').checked){ document.getElementById('fieldJobConsent').classList.add('invalid'); ok = false; }
+  if(!ok){ toast('Заполните обязательные поля и дайте согласие'); return; }
+  const btn = document.getElementById('jobSubmitBtn');
+  btn.disabled = true;
+  try{
+    const res = await fetch(BACKEND_URL + '/api/jobs', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lastName: v('jobLastName'), firstName: v('jobFirstName'), middleName: v('jobMiddleName'),
+        vacancy: v('jobVacancy'), phone: v('jobPhone'), experience: jobExp, consent: true })
+    });
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok){ toast(data.error || 'Не удалось отправить анкету. Попробуйте позже.'); return; }
+    ['jobLastName','jobFirstName','jobMiddleName','jobVacancy'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('jobConsentCheck').checked = false;
+    jobExp = ''; document.querySelectorAll('#jobExpChips .exp-chip').forEach(c => c.classList.remove('active'));
+    closeJobForm();
+    toast('Спасибо! Анкета отправлена, мы свяжемся с вами');
+  } catch(err){
+    toast('Нет связи с сервером. Попробуйте позже.');
+  } finally { btn.disabled = false; }
+}
+
 function closeCart(){
   document.getElementById('cartBackdrop').classList.remove('show');
   document.getElementById('cartSheet').classList.remove('show');
@@ -2416,7 +2538,7 @@ function placeOrder(){
   const finalTotal = Math.max(afterPromo - bonusUsed, 0);
   // Бонусами не облагается стоимость доставки — только сами блюда.
   const bonusBase = Math.max(finalTotal - deliveryFee, 0);
-  const bonusEarned = Math.round(bonusBase * (cashbackPercent / 100));
+  const bonusEarned = Math.round(bonusBase * (currentCashbackPercent() / 100));
   const isDrinksOnly = entries.every(e => e.item.cat === 'drinks');
   const comment = document.getElementById('orderCommentInput').value.trim();
   // Телефон клиента — нужен для персональной аналитики и промокодов.
@@ -2816,7 +2938,7 @@ function applyServerOrder(order){
   let bonusEarn = order.bonusEarned;
   if(bonusEarn === undefined || bonusEarn === null){
     const bonusBase = Math.max((order.total || 0) - (order.deliveryFee || 0), 0);
-    bonusEarn = Math.round(bonusBase * (cashbackPercent / 100));
+    bonusEarn = Math.round(bonusBase * (currentCashbackPercent() / 100));
   }
   if(bonusEarn > 0){
     bonusEarnRow.style.display = 'flex';
