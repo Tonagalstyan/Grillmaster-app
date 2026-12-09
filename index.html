@@ -718,11 +718,12 @@
         </div>
         <div class="field" id="fieldMyPhone" style="display:none;"><span>Ваш номер телефона</span><b id="myPhoneValue"></b></div>
         <div class="field" id="fieldRecipientPhone"><span class="req">Номер телефона получателя заказа</span><input type="tel" id="inputRecipientPhone" placeholder="+7 ..." oninput="formatPhoneInput(this); clearInvalid('fieldRecipientPhone')"></div>
-        <label class="field" id="fieldCheckoutConsent" style="display:none; align-items:flex-start; gap:10px; font-size:12.5px; line-height:1.4; cursor:pointer;">
+      </div>
+      <div class="field" id="fieldPickupPhone" style="display:none;"><span class="req">Ваш номер телефона</span><input type="tel" id="inputPickupPhone" placeholder="+7 ..." oninput="formatPhoneInput(this); clearInvalid('fieldPickupPhone')"></div>
+      <label class="field" id="fieldCheckoutConsent" style="display:none; align-items:flex-start; gap:10px; font-size:12.5px; line-height:1.4; cursor:pointer;">
           <input type="checkbox" id="checkoutConsentCheck" style="width:18px; height:18px; flex-shrink:0; margin-top:1px;" onchange="clearInvalid('fieldCheckoutConsent')">
           <span>Я даю <a href="#" onclick="openLegal(LEGAL_CONSENT_URL); return false;" style="color:var(--red-600);">согласие на обработку персональных данных</a> (адрес и телефон нужны для доставки) и ознакомлен(а) с <a href="#" onclick="openLegal(LEGAL_POLICY_URL); return false;" style="color:var(--red-600);">Политикой конфиденциальности</a></span>
         </label>
-      </div>
 
       <div class="section-label">Оплата</div>
       <div class="segmented">
@@ -1549,7 +1550,9 @@ function isCartDrinksOnly(){
 // Гость (без входа в профиль) при доставке оставляет адрес и телефон — нужно отдельное согласие.
 function updateCheckoutConsentVisibility(){
   const f = document.getElementById('fieldCheckoutConsent');
-  if(f) f.style.display = (deliveryMode === 'delivery' && !userProfile.registered) ? 'flex' : 'none';
+  if(f) f.style.display = !userProfile.registered ? 'flex' : 'none';
+  const p = document.getElementById('fieldPickupPhone');
+  if(p) p.style.display = (deliveryMode === 'pickup' && !userProfile.registered) ? 'block' : 'none';
 }
 
 function setMode(el, mode){
@@ -2356,7 +2359,14 @@ function deliveryOwnPhone(){
 }
 
 function validateDeliveryAddress(){
-  if(deliveryMode !== 'delivery') return true;
+  if(deliveryMode !== 'delivery'){
+    if(userProfile.registered) return true;
+    let okp = true;
+    const ph = document.getElementById('inputPickupPhone').value.trim();
+    if(ph.replace(/\D/g, '').length < 10){ document.getElementById('fieldPickupPhone').classList.add('invalid'); okp = false; }
+    if(!document.getElementById('checkoutConsentCheck').checked){ document.getElementById('fieldCheckoutConsent').classList.add('invalid'); okp = false; }
+    return okp;
+  }
   let ok = true;
   const street = document.getElementById('inputStreet').value.trim();
   const house = document.getElementById('inputHouse').value.trim();
@@ -2392,7 +2402,7 @@ let pendingOrder = null;
 
 function placeOrder(){
   if(!Object.keys(cart).length){ toast('Добавьте блюда в корзину'); return; }
-  if(!validateDeliveryAddress()){ toast('Заполните улицу, дом, телефон получателя и дайте согласие на обработку данных'); return; }
+  if(!validateDeliveryAddress()){ toast(deliveryMode === 'delivery' ? 'Заполните улицу, дом, телефон получателя и дайте согласие на обработку данных' : 'Укажите номер телефона и дайте согласие на обработку данных'); return; }
 
   const entries = Object.values(cart);
   const itemsTotal = entries.reduce((s,e)=>s+e.qty*e.item.price,0);
@@ -2417,6 +2427,9 @@ function placeOrder(){
   } else if(deliveryMode === 'delivery'){
     const recipientPhone = document.getElementById('inputRecipientPhone').value.trim();
     if(recipientPhone) customerPhone = recipientPhone;
+  } else {
+    const pickupPhone = document.getElementById('inputPickupPhone').value.trim();
+    if(pickupPhone) customerPhone = pickupPhone;
   }
 
   pendingOrder = {
