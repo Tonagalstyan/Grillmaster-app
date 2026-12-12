@@ -32,6 +32,8 @@ self.addEventListener('push', (event) => {
     // Иконку уведомления можно добавить позже — положите файл рядом
     // (например icon-192.png) и укажите его здесь: icon: 'icon-192.png'.
     // Без неё браузер покажет уведомление со своей иконкой по умолчанию.
+    icon: 'icon-192.png',
+    badge: 'icon-192.png',
     data: { orderId: data.orderId || null },
     tag: data.orderId ? ('order-' + data.orderId) : undefined, // новые уведомления по тому же заказу заменяют предыдущее, а не копятся
     renotify: !!data.orderId
