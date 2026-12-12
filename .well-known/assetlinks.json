@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ru.grillmaster34.app",
+      "sha256_cert_fingerprints": [
+        "98:35:C2:7F:36:2B:02:B1:7E:5D:B5:80:CD:99:8F:E8:F5:C2:6F:DC:02:90:EC:2D:6E:8D:52:A2:EE:64:3D:F2"
+      ]
+    }
+  }
+]
